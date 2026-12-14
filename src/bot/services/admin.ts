@@ -12,7 +12,6 @@ export const AdminService = {
 		async send(chatId: number, options?: { firstName?: string; type?: "greeting" | "regular" }) {
 			try {
 				const params = new URLSearchParams({
-					"chat-id": chatId.toString(),
 					type: options?.type ?? "regular"
 				});
 				if (options?.firstName) {
@@ -20,7 +19,12 @@ export const AdminService = {
 				}
 
 				await ky.get<MiniAdSendResponse>(
-					`${envs.ADMIN_SERVICE_URL}/v1/api/bots/${envs.ADMIN_SERVICE_API_KEY}/mini-ads/send?` + params.toString()
+					`${envs.ADMIN_SERVICE_URL}/api/v2/mini-ads/send-to-chat/${chatId}?` + params.toString(),
+					{
+						headers: {
+							"x-api-key": envs.ADMIN_SERVICE_API_KEY
+						}
+					}
 				);
 			} catch (err) {
 				if (err instanceof HTTPError) {
