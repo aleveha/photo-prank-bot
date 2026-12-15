@@ -1,5 +1,6 @@
 import { type CallbackQueryContext, InlineKeyboard } from "grammy";
 import type { Context } from "~/bot/types";
+import { userToString } from "~/bot/utils/user";
 import { envs } from "~/configs/envs";
 import { REPORT_REASONS, REPORT_VALUES, type ReportReason, type ReportValue } from "./constants";
 
@@ -49,7 +50,7 @@ export async function reportCallback(ctx: CallbackQueryContext<Context>) {
 
 	const chatId = (ctx.chat ?? ctx.from).id;
 	const reportMessage =
-		`Report from ${ctx.from.username ? `@${ctx.from.username}` : ctx.from.first_name}\n` +
+		`Report from ${userToString(ctx.from)}\n` +
 		`Chat ID: ${chatId}\n` +
 		`Reason: <b>${reason}</b>\n\n` +
 		`Original message:\n${originalMessage}`;
