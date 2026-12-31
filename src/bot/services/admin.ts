@@ -59,10 +59,11 @@ export const AdminService = {
 			}
 		},
 		/**
-		 * Forward a pre-checkout query. Admin-bot answers Telegram itself (managed mode), so the bot acts only
-		 * when admin-bot did not. Telegram allows ~10s, so there is no retry. Returns true when it was answered.
+		 * Forward an interactive update that admin-bot answers itself (a pre-checkout query, or a "pay:"
+		 * callback query for choosing a subscription and period). The answer window is short, so there is no
+		 * retry and no redelivery. Returns true when admin-bot answered, so the bot answers only when it did not.
 		 */
-		async forwardPreCheckout(update: Update) {
+		async forwardQuery(update: Update) {
 			try {
 				const data = await ky
 					.post(`${envs.ADMIN_SERVICE_URL}/api/v2/payments/updates`, {
@@ -76,7 +77,7 @@ export const AdminService = {
 				return data.status === "SUCCESS";
 			} catch (err) {
 				console.error(
-					"[AdminService.payments.forwardPreCheckout]: Request error:",
+					"[AdminService.payments.forwardQuery]: Request error:",
 					err instanceof Error ? err.message : err
 				);
 				return false;

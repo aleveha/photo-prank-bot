@@ -7,7 +7,7 @@ import type { Context } from "~/bot/types";
  * so the bot only declines when admin-bot did not answer in time, so nobody is charged.
  */
 export async function preCheckoutQuery(ctx: Filter<Context, "pre_checkout_query">) {
-	if (await AdminService.payments.forwardPreCheckout(ctx.update)) {
+	if (await AdminService.payments.forwardQuery(ctx.update)) {
 		return;
 	}
 

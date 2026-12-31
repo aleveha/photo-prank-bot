@@ -123,8 +123,9 @@ language-command =
     .error-message = 🚫 Не удалось изменить язык!
 
 premium-command =
-    .description = ⭐ Отключить рекламу на 30 дней
+    .description = ⭐ Купить подписку
     .pre-checkout-error = Оплата временно недоступна. Деньги не списаны — попробуйте немного позже.
+    .query-error = Временно недоступно, попробуйте немного позже.
 
 paysupport-command =
     .description = 💬 Помощь с оплатой

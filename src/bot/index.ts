@@ -12,6 +12,7 @@ import {
 	reportCallback,
 	reportCallbackRateLimitExceeded
 } from "./handlers/callbacks/report";
+import { paymentCallback } from "./handlers/callbacks/payment";
 import { restrictCallbackQuery } from "./handlers/callbacks/restrict";
 import { COMMANDS } from "./handlers/commands";
 import { migrateToChatId } from "./handlers/events/migrate-chat";
@@ -44,6 +45,8 @@ bot.on("message:migrate_to_chat_id", migrateToChatId);
 
 bot.on("pre_checkout_query", preCheckoutQuery);
 bot.on(["message:successful_payment", "message:refunded_payment"], forwardPaymentUpdate);
+// Admin-bot answers the query itself, so this runs without the answerCallbackQuery middleware.
+bot.callbackQuery(/^pay:/, paymentCallback);
 
 // Skip stale updates only for what follows; payment and migration updates above are never skipped.
 bot.use(skipStale);

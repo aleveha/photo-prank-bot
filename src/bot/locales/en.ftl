@@ -122,8 +122,9 @@ language-command =
     .error-message = 🚫 An error occurred while changing the language!
 
 premium-command =
-    .description = ⭐ Remove ads for 30 days
+    .description = ⭐ Buy a subscription
     .pre-checkout-error = Payment is temporarily unavailable. You have not been charged — please try again shortly.
+    .query-error = Temporarily unavailable, please try again shortly.
 
 paysupport-command =
     .description = 💬 Get help with a payment
