@@ -1,7 +1,6 @@
 import { type CommandContext, InlineKeyboard } from "grammy";
 import { AdminService } from "~/bot/services/admin";
 import type { Context } from "~/bot/types";
-import { userToString } from "~/bot/utils/user";
 import { envs } from "~/configs/envs";
 import { PromoService } from "~/services/promo.service";
 
@@ -11,10 +10,7 @@ export default async function handler(ctx: CommandContext<Context>) {
 		await PromoService.add(referral, ctx.chat.id);
 	}
 
-	await AdminService.miniAds.send(ctx.chat.id, {
-		type: "greeting",
-		firstName: ctx.from ? userToString(ctx.from) : undefined
-	});
+	await AdminService.miniAds.send(ctx.chat.id, { type: "greeting", user: ctx.from });
 
 	await ctx.reply(ctx.t("start-command.message"), {
 		reply_markup: new InlineKeyboard()
