@@ -84,10 +84,10 @@ export const AdminService = {
 		},
 		/**
 		 * Forward a payment, refund or group-move update unchanged. Admin-bot records it (reporting the same
-		 * update twice is safe), so retrying on failure is safe too. A missed one is also recovered by
-		 * admin-bot's periodic reconciliation against Telegram's transaction list.
+		 * update twice is safe), so retrying is safe too. Returns "unavailable" when the same update should be
+		 * sent again later: the caller asks Telegram to redeliver it so it is not lost while admin-bot is down.
 		 */
-		async forwardUpdate(update: Update) {
+		async forwardUpdate(update: Update): Promise<"ok" | "rejected" | "unavailable"> {
 			try {
 				await ky.post(`${envs.ADMIN_SERVICE_URL}/api/v2/payments/updates`, {
 					headers: adminHeaders,
@@ -95,11 +95,15 @@ export const AdminService = {
 					retry: { limit: 2, methods: ["post"] },
 					timeout: 10_000
 				});
+
+				return "ok";
 			} catch (err) {
 				console.error(
 					`[AdminService.payments.forwardUpdate]: Failed to forward update ${update.update_id}:`,
 					err instanceof Error ? err.message : err
 				);
+
+				return err instanceof HTTPError && err.response.status < 500 ? "rejected" : "unavailable";
 			}
 		}
 	},

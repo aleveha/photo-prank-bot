@@ -24,6 +24,7 @@ import {
 	answerCallbackQuery,
 	mandatorySubscriptions,
 	reportChatOnly,
+	skipStale,
 	verification
 } from "./middlewares";
 import type { Context } from "./types";
@@ -43,6 +44,9 @@ bot.on("message:migrate_to_chat_id", migrateToChatId);
 
 bot.on("pre_checkout_query", preCheckoutQuery);
 bot.on(["message:successful_payment", "message:refunded_payment"], forwardPaymentUpdate);
+
+// Skip stale updates only for what follows; payment and migration updates above are never skipped.
+bot.use(skipStale);
 
 bot.use(COMMANDS);
 
