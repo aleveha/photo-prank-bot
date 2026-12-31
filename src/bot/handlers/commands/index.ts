@@ -8,7 +8,7 @@ import type { Locale } from "~/configs/i18n";
 
 type CommandHandler = MiddlewareFn<CommandContext<Context>>;
 
-const commandNames = ["start", "links", "language", "privacy"] as const;
+const commandNames = ["start", "links", "language", "privacy", "premium", "paysupport", "terms"] as const;
 const commandsRequireSubscription = ["links"];
 
 async function commandsFactory() {
@@ -17,11 +17,7 @@ async function commandsFactory() {
 	for (const commandName of commandNames) {
 		const { default: handler } = (await import(`./${commandName}`)) as { default: CommandHandler };
 
-		const middlewares: CommandHandler[] = [
-			limit(DEFAULT_RATE_LIMITER_CONFIG),
-			verification,
-			handler
-		];
+		const middlewares: CommandHandler[] = [limit(DEFAULT_RATE_LIMITER_CONFIG), verification, handler];
 		if (commandsRequireSubscription.includes(commandName)) {
 			middlewares.splice(-1, 0, mandatorySubscriptions);
 		}

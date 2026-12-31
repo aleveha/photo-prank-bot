@@ -1,9 +1,15 @@
 import type { NextFunction } from "grammy";
 import type { Context } from "~/bot/types";
+import { AdminService } from "../services/admin";
 import { subgram } from "../services/subgram";
 
 export async function mandatorySubscriptions(ctx: Context, next: NextFunction) {
 	if (!ctx.chat) {
+		return;
+	}
+
+	if (await AdminService.subscriptions.hasAdsFree(ctx.chat.id)) {
+		await next();
 		return;
 	}
 

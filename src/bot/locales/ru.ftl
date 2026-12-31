@@ -121,3 +121,13 @@ language-command =
     .same-language-message = 🤔 Вы уже используете этот язык!
     .success-message = 🌐 Ваш язык был успешно изменен!
     .error-message = 🚫 Не удалось изменить язык!
+
+premium-command =
+    .description = ⭐ Отключить рекламу на 30 дней
+    .pre-checkout-error = Оплата временно недоступна. Деньги не списаны — попробуйте немного позже.
+
+paysupport-command =
+    .description = 💬 Помощь с оплатой
+
+terms-command =
+    .description = 📄 Условия платных функций

@@ -10,7 +10,7 @@ export async function register() {
 	async function setWebhook() {
 		try {
 			await bot.api.setWebhook(`${envs.APP_URL}/api/bot`, {
-				allowed_updates: ["my_chat_member", "message", "callback_query"],
+				allowed_updates: ["my_chat_member", "message", "callback_query", "pre_checkout_query"],
 				drop_pending_updates: true
 			});
 			console.info("Webhook set successfully");
