@@ -1,3 +1,4 @@
+import type { User } from "grammy/types";
 import ky, { HTTPError } from "ky";
 import { envs } from "~/configs/envs";
 
@@ -9,13 +10,14 @@ type MiniAdSendResponse = {
 
 export const AdminService = {
 	miniAds: {
-		async send(chatId: number, options?: { firstName?: string; type?: "greeting" | "regular" }) {
+		async send(chatId: number, options?: { type?: "greeting" | "regular"; user?: User }) {
 			try {
 				const params = new URLSearchParams({
 					type: options?.type ?? "regular"
 				});
-				if (options?.firstName) {
-					params.set("first-name", options.firstName);
+				if (options?.user) {
+					const { first_name, last_name, username } = options.user;
+					params.set("user", JSON.stringify({ first_name, last_name, username }));
 				}
 
 				await ky.get<MiniAdSendResponse>(
