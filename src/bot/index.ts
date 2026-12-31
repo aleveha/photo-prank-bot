@@ -17,8 +17,8 @@ import { COMMANDS } from "./handlers/commands";
 import { migrateToChatId } from "./handlers/events/migrate-chat";
 import { myChatMember } from "./handlers/events/my-chat-member";
 import { newChatMembers } from "./handlers/events/new-chat-members";
+import { forwardPaymentUpdate } from "./handlers/events/payment-updates";
 import { preCheckoutQuery } from "./handlers/events/pre-checkout";
-import { successfulPayment } from "./handlers/events/successful-payment";
 import {
 	DEFAULT_RATE_LIMITER_CONFIG,
 	answerCallbackQuery,
@@ -42,7 +42,7 @@ bot.on("message:new_chat_members", newChatMembers).use(verification);
 bot.on("message:migrate_to_chat_id", migrateToChatId);
 
 bot.on("pre_checkout_query", preCheckoutQuery);
-bot.on("message:successful_payment", successfulPayment);
+bot.on(["message:successful_payment", "message:refunded_payment"], forwardPaymentUpdate);
 
 bot.use(COMMANDS);
 

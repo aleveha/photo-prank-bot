@@ -8,7 +8,8 @@ export async function mandatorySubscriptions(ctx: Context, next: NextFunction) {
 		return;
 	}
 
-	if (await AdminService.subscriptions.hasAdsFree(ctx.chat.id)) {
+	const features = await AdminService.subscriptions.get(ctx.chat.id);
+	if (features?.ads_free) {
 		await next();
 		return;
 	}

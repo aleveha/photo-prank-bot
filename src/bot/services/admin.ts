@@ -11,19 +11,17 @@ type MiniAdSendResponse = {
 /** Which managed payment message admin-bot should build and send to a chat. */
 export type PaymentMessageType = "premium" | "paysupport" | "terms";
 
-/** Reply to a forwarded Telegram payment update. For a pre-checkout query it decides the answer. */
-type ForwardUpdateResponse = {
-	ok: boolean;
-	errorMessage?: string;
+type PaymentMessage = {
+	chatId: number;
+	languageCode?: string;
+	targetChatId?: number;
+	type: PaymentMessageType;
+	userId: number;
 };
 
-type SubscriptionFeature = {
-	feature: string;
-	expiresAt: string;
-};
-
-type SubscriptionsResponse = {
-	features: SubscriptionFeature[];
+/** Active features with their end dates in ISO format. Present only while access is active. */
+export type Features = {
+	ads_free?: string;
 };
 
 const adminHeaders = {
@@ -32,69 +30,98 @@ const adminHeaders = {
 
 export const AdminService = {
 	payments: {
-		/** Ask admin-bot to send the managed message for a command (it holds the copy and sends the invoice). */
-		async send(chatId: number, type: PaymentMessageType) {
+		/**
+		 * Ask admin-bot to send the managed message for a command. Admin-bot holds the copy and, for premium,
+		 * sends the Stars invoice via the bot token. Returns "closed" when sales are closed to this user.
+		 */
+		async send(message: PaymentMessage): Promise<"sent" | "closed" | "failed"> {
 			try {
 				await ky.post(`${envs.ADMIN_SERVICE_URL}/api/v2/payments/send`, {
 					headers: adminHeaders,
-					json: { chatId, type }
+					timeout: 10_000,
+					json: {
+						"chat-id": message.chatId,
+						"language-code": message.languageCode,
+						"target-chat-id": message.targetChatId,
+						type: message.type,
+						"user-id": message.userId
+					}
 				});
 
-				return true;
+				return "sent";
 			} catch (err) {
-				if (err instanceof HTTPError) {
-					console.warn(
-						`[AdminService.payments.send]: HTTP ${err.response.status}:`,
-						JSON.stringify(err.data)
-					);
-					return false;
+				if (err instanceof HTTPError && err.response.status === 404) {
+					return "closed";
 				}
 
-				console.error("[AdminService.payments.send]: Unknown error: ", err);
+				console.error("[AdminService.payments.send]: Request error:", err instanceof Error ? err.message : err);
+				return "failed";
+			}
+		},
+		/**
+		 * Forward a pre-checkout query. Admin-bot answers Telegram itself (managed mode), so the bot acts only
+		 * when admin-bot did not. Telegram allows ~10s, so there is no retry. Returns true when it was answered.
+		 */
+		async forwardPreCheckout(update: Update) {
+			try {
+				const data = await ky
+					.post(`${envs.ADMIN_SERVICE_URL}/api/v2/payments/updates`, {
+						headers: adminHeaders,
+						json: update,
+						retry: 0,
+						timeout: 5_000
+					})
+					.json<{ status: string }>();
+
+				return data.status === "SUCCESS";
+			} catch (err) {
+				console.error(
+					"[AdminService.payments.forwardPreCheckout]: Request error:",
+					err instanceof Error ? err.message : err
+				);
 				return false;
 			}
 		},
-		/** Forward a Telegram payment update unchanged; admin-bot records it and decides pre-checkout answers. */
-		async forwardUpdate(update: Update): Promise<ForwardUpdateResponse | null> {
+		/**
+		 * Forward a payment, refund or group-move update unchanged. Admin-bot records it (reporting the same
+		 * update twice is safe), so retrying on failure is safe too. A missed one is also recovered by
+		 * admin-bot's periodic reconciliation against Telegram's transaction list.
+		 */
+		async forwardUpdate(update: Update) {
 			try {
-				return await ky
-					.post(`${envs.ADMIN_SERVICE_URL}/api/v2/payments/updates`, {
-						headers: adminHeaders,
-						json: { update }
-					})
-					.json<ForwardUpdateResponse>();
+				await ky.post(`${envs.ADMIN_SERVICE_URL}/api/v2/payments/updates`, {
+					headers: adminHeaders,
+					json: update,
+					retry: { limit: 2, methods: ["post"] },
+					timeout: 10_000
+				});
 			} catch (err) {
-				if (err instanceof HTTPError) {
-					console.warn(
-						`[AdminService.payments.forwardUpdate]: HTTP ${err.response.status}:`,
-						JSON.stringify(err.data)
-					);
-					return null;
-				}
-
-				console.error("[AdminService.payments.forwardUpdate]: Unknown error: ", err);
-				return null;
+				console.error(
+					`[AdminService.payments.forwardUpdate]: Failed to forward update ${update.update_id}:`,
+					err instanceof Error ? err.message : err
+				);
 			}
 		}
 	},
 	subscriptions: {
-		/** Whether the chat currently has ad-free access, so forced channel subscriptions can be skipped. */
-		async hasAdsFree(chatId: number) {
+		/** Active features of a chat, or null when admin-bot gave no answer. */
+		async get(chatId: number): Promise<Features | null> {
 			try {
 				const { features } = await ky
 					.get(`${envs.ADMIN_SERVICE_URL}/api/v2/subscriptions/${chatId}`, {
-						headers: adminHeaders
+						headers: adminHeaders,
+						retry: 0,
+						timeout: 3_000
 					})
-					.json<SubscriptionsResponse>();
+					.json<{ features?: Features }>();
 
-				return features.some((feature) => feature.feature === "ads_free");
+				return features ?? null;
 			} catch (err) {
-				if (err instanceof HTTPError && err.response.status === 404) {
-					return false;
-				}
-
-				console.warn("[AdminService.subscriptions.hasAdsFree]: check failed, assuming no subscription:", err);
-				return false;
+				console.error(
+					`[AdminService.subscriptions.get]: Request error for chat ${chatId}:`,
+					err instanceof Error ? err.message : err
+				);
+				return null;
 			}
 		}
 	},
