@@ -12,15 +12,20 @@ import {
 	reportCallback,
 	reportCallbackRateLimitExceeded
 } from "./handlers/callbacks/report";
+import { paymentCallback } from "./handlers/callbacks/payment";
 import { restrictCallbackQuery } from "./handlers/callbacks/restrict";
 import { COMMANDS } from "./handlers/commands";
+import { migrateToChatId } from "./handlers/events/migrate-chat";
 import { myChatMember } from "./handlers/events/my-chat-member";
 import { newChatMembers } from "./handlers/events/new-chat-members";
+import { forwardPaymentUpdate } from "./handlers/events/payment-updates";
+import { preCheckoutQuery } from "./handlers/events/pre-checkout";
 import {
 	DEFAULT_RATE_LIMITER_CONFIG,
 	answerCallbackQuery,
 	mandatorySubscriptions,
 	reportChatOnly,
+	skipStale,
 	verification
 } from "./middlewares";
 import type { Context } from "./types";
@@ -36,6 +41,15 @@ bot.use(autoQuote({ allowSendingWithoutReply: true }));
 
 bot.on("my_chat_member", myChatMember);
 bot.on("message:new_chat_members", newChatMembers).use(verification);
+bot.on("message:migrate_to_chat_id", migrateToChatId);
+
+bot.on("pre_checkout_query", preCheckoutQuery);
+bot.on(["message:successful_payment", "message:refunded_payment"], forwardPaymentUpdate);
+// Admin-bot answers the query itself, so this runs without the answerCallbackQuery middleware.
+bot.callbackQuery(/^pay:/, paymentCallback);
+
+// Skip stale updates only for what follows; payment and migration updates above are never skipped.
+bot.use(skipStale);
 
 bot.use(COMMANDS);
 

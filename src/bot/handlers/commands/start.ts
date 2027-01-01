@@ -4,10 +4,30 @@ import type { Context } from "~/bot/types";
 import { envs } from "~/configs/envs";
 import { PromoService } from "~/services/promo.service";
 
+const PREMIUM_PAYLOAD_PREFIX = "premium_";
+
 export default async function handler(ctx: CommandContext<Context>) {
-	const referral = ctx.msg.text.split(" ").at(1);
-	if (referral) {
-		await PromoService.add(referral, ctx.chat.id);
+	const payload = ctx.msg.text.split(" ").at(1);
+
+	// A "premium_<chat id>" deep link opens the private checkout for a group the user wants to make ad-free.
+	if (ctx.from && payload?.startsWith(PREMIUM_PAYLOAD_PREFIX)) {
+		const targetChatId = Number(payload.slice(PREMIUM_PAYLOAD_PREFIX.length));
+		if (Number.isSafeInteger(targetChatId) && targetChatId !== 0) {
+			const result = await AdminService.payments.send({
+				chatId: ctx.chat.id,
+				languageCode: ctx.from.language_code,
+				targetChatId,
+				type: "premium",
+				userId: ctx.from.id
+			});
+
+			// A user who cannot buy falls through to the usual greeting.
+			if (result !== "closed") {
+				return;
+			}
+		}
+	} else if (payload) {
+		await PromoService.add(payload, ctx.chat.id);
 	}
 
 	await AdminService.miniAds.send(ctx.chat.id, { type: "greeting", user: ctx.from });

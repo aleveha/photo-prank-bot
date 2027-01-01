@@ -62,6 +62,26 @@ export async function getChat(chatId: number) {
 	}
 }
 
+export async function migrateChat(fromId: number, toId: number) {
+	try {
+		await database.transaction(async (tx) => {
+			const existing = await tx.query.chat.findFirst({ where: eq(schema.chat.id, toId) });
+			if (existing) {
+				await tx.delete(schema.chat).where(eq(schema.chat.id, fromId));
+				return;
+			}
+
+			await tx.update(schema.chat).set({ id: toId }).where(eq(schema.chat.id, fromId));
+		});
+
+		return true;
+	} catch (error) {
+		console.error("Error migrating chat:", error);
+
+		return false;
+	}
+}
+
 type UpdateChatData = Partial<Omit<InsertChat, "id">>;
 
 export async function updateChat(id: number, data: UpdateChatData) {

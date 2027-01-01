@@ -120,3 +120,14 @@ language-command =
     .same-language-message = 🤔 You are already using this language!
     .success-message = 🌐 Your language has been successfully changed!
     .error-message = 🚫 An error occurred while changing the language!
+
+premium-command =
+    .description = ⭐ Buy a subscription
+    .pre-checkout-error = Payment is temporarily unavailable. You have not been charged — please try again shortly.
+    .query-error = Temporarily unavailable, please try again shortly.
+
+paysupport-command =
+    .description = 💬 Get help with a payment
+
+terms-command =
+    .description = 📄 Paid features terms
