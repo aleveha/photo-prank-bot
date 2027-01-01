@@ -8,9 +8,11 @@ type MiniAdSendResponse = {
 	status: string;
 };
 
+type UserNames = Pick<User, "first_name" | "last_name" | "username">;
+
 export const AdminService = {
 	miniAds: {
-		async send(chatId: number, options?: { type?: "greeting" | "regular"; user?: User }) {
+		async send(chatId: number, options?: { type?: "greeting" | "regular"; user?: UserNames }) {
 			try {
 				const params = new URLSearchParams({
 					type: options?.type ?? "regular"
